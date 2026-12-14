@@ -1,327 +1,77 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free Fire Admin Panel</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#eff6ff;font-family:Arial;color:#123047}
-header{background:linear-gradient(135deg,#0369a1,#38bdf8);color:white;padding:22px;text-align:center}
-.container{max-width:850px;margin:auto;padding:15px}
-.card{background:white;padding:18px;border-radius:13px;margin:14px 0;box-shadow:0 3px 12px #0001}
-input,button,select{width:100%;padding:12px;margin:7px 0;border-radius:8px;font-size:15px}
-input,select{border:1px solid #cbd5e1}
-button{border:0;background:#0284c7;color:white;font-weight:bold}
-.green{background:#16a34a}.red{background:#dc2626}.grey{background:#64748b}
-.hidden{display:none}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#e0f2fe;padding:15px;border-radius:10px;text-align:center}
-.stat b{font-size:24px;color:#0369a1}
-.order,.method{border:1px solid #dbeafe;padding:14px;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}
-.small{font-size:13px;color:#64748b}
-</style>
-</head>
-<body>
-<header>
-<h2>💎 FREE FIRE TOPUP STORE</h2>
-<p>ADMIN CONTROL PANEL 👑</p>
-</header>
-<div class="container">
-<div class="card" id="loginBox">
-<h2>Admin Login</h2>
-<input id="email" type="email" placeholder="Admin Email">
-<input id="password" type="password" placeholder="Admin Password">
-<button onclick="login()">LOGIN</button>
-<p id="loginError" class="small"></p>
-</div>
-
-<div id="dashboard" class="hidden">
+<!-- PAYMENT REQUESTS SECTION -->
 <div class="card">
-<h2>Welcome Admin 👑</h2>
-<button class="grey" onclick="logout()">LOGOUT</button>
+  <h2>💳 Customer Payment Requests</h2>
+  <button onclick="loadPaymentRequests()">REFRESH REQUESTS</button>
+  <div id="paymentRequests">Loading...</div>
 </div>
 
-<div class="stats">
-<div class="stat">Total Orders<br><b id="total">0</b></div>
-<div class="stat">Pending<br><b id="pending">0</b></div>
-<div class="stat">Approved<br><b id="approved">0</b></div>
-<div class="stat">Rejected<br><b id="rejected">0</b></div>
-</div>
-
-<div class="card">
-<h2>⚙️ Purchase Settings</h2>
-<label>Purchase</label>
-<select id="purchase">
-<option value="true">ON - Allow Orders</option>
-<option value="false">OFF - Disable Orders</option>
-</select>
-<label>Maintenance Mode</label>
-<select id="maintenance">
-<option value="false">OFF</option>
-<option value="true">ON</option>
-</select>
-<button onclick="savePurchase()">SAVE SETTINGS</button>
-</div>
-
-<div class="card">
-<h2>💳 Payment Methods & Accounts</h2>
-<div id="methods"></div>
-<h3>Add New Account</h3>
-<input id="methodName" placeholder="Easypaisa / JazzCash / Bank / Other">
-<input id="accountTitle" placeholder="Account Holder Name">
-<input id="accountNumber" placeholder="Account Number">
-<input id="accountDetails" placeholder="Bank Name / Additional Details">
-<button class="green" onclick="addMethod()">ADD ACCOUNT</button>
-<button onclick="saveMethods()">SAVE ALL PAYMENT ACCOUNTS</button>
-</div>
-
-<div class="card">
-<h2>📦 Customer Orders</h2>
-<button onclick="loadOrders()">REFRESH ORDERS</button>
-<div id="orders">Loading...</div>
-</div>
-
-<div class="card">
-<h2>💎 Diamond Packages</h2>
-<div id="packages"></div>
-<button class="green" onclick="addPackage()">ADD PACKAGE</button>
-<button onclick="savePackages()">SAVE PACKAGE PRICES</button>
-</div>
-</div>
-</div>
-
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
-const firebaseConfig={
-apiKey:"AIzaSyBBTVIUS8moOwmIwynnpQ-aNr35NqAr4To",
-authDomain:"free-fire-topup-store.firebaseapp.com",
-projectId:"free-fire-topup-store",
-storageBucket:"free-fire-topup-store.firebasestorage.app",
-messagingSenderId:"466820025492",
-appId:"1:466820025492:web:106153db429a221a9bf881"
-};
-firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(),db=firebase.firestore();
-const ADMIN_UID="GCHZIS5zT9fxeIxjqDfqd4mp2XI2";
-let methods=[],packages=[],orders=[];
+async function loadPaymentRequests(){
+  const area=document.getElementById("paymentRequests");
+  area.textContent="Loading...";
 
-const $=id=>document.getElementById(id);
+  try{
+    const snap=await db.collection("paymentRequests")
+      .orderBy("createdAt","desc").get();
 
-function showDashboard(user){
-if(!user||user.uid!==ADMIN_UID){
-auth.signOut();
-$("loginError").textContent="Unauthorized account";
-return;
-}
-$("loginBox").classList.add("hidden");
-$("dashboard").classList.remove("hidden");
-loadAll();
-}
-auth.onAuthStateChanged(user=>{if(user)showDashboard(user)});
+    area.innerHTML="";
 
-async function login(){
-try{
-const r=await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);
-if(r.user.uid!==ADMIN_UID){
-await auth.signOut();
-throw Error("Unauthorized admin");
-}
-showDashboard(r.user);
-}catch(e){$("loginError").textContent=e.message}
-}
-async function logout(){await auth.signOut();location.reload()}
+    if(snap.empty){
+      area.textContent="No payment requests found.";
+      return;
+    }
 
-async function loadAll(){
-await Promise.all([loadPurchase(),loadMethods(),loadOrders(),loadPackages()]);
-}
+    snap.forEach(doc=>{
+      const p=doc.data();
+      const div=document.createElement("div");
+      div.className="order";
 
-// PURCHASE SETTINGS
-async function loadPurchase(){
-try{
-const d=await db.collection("settings").doc("purchase").get();
-const p=d.exists?d.data():{};
-$("purchase").value=String(p.enabled!==false);
-$("maintenance").value=String(p.maintenance===true);
-}catch(e){alert(e.message)}
-}
-async function savePurchase(){
-try{
-await db.collection("settings").doc("purchase").set({
-enabled:$("purchase").value==="true",
-maintenance:$("maintenance").value==="true"
-});
-alert("Purchase settings saved!");
-}catch(e){alert(e.message)}
-}
+      const details=document.createElement("p");
+      details.textContent=
+        "Request ID: "+p.requestId+
+        "\nCustomer UID: "+p.ownerUid+
+        "\nAmount: Rs. "+p.amount+
+        "\nMethod: "+p.paymentMethod+
+        "\nStatus: "+p.status;
+      details.style.whiteSpace="pre-line";
+      div.appendChild(details);
 
-// PAYMENT METHODS
-async function loadMethods(){
-try{
-const d=await db.collection("settings").doc("paymentMethods").get();
-methods=d.exists&&Array.isArray(d.data().list)?d.data().list:[];
-renderMethods();
-}catch(e){alert(e.message)}
-}
-function renderMethods(){
-const area=$("methods");
-area.innerHTML="";
-methods.forEach((m,i)=>{
-const box=document.createElement("div");
-box.className="method";
-const name=document.createElement("input");
-name.placeholder="Method name";
-name.value=m.name||"";
-const title=document.createElement("input");
-title.placeholder="Account holder";
-title.value=m.title||"";
-const number=document.createElement("input");
-number.placeholder="Account number";
-number.value=m.number||"";
-const details=document.createElement("input");
-details.placeholder="Additional details";
-details.value=m.details||"";
-const active=document.createElement("input");
-active.type="checkbox";
-active.checked=m.active!==false;
-const label=document.createElement("label");
-label.textContent="Account Active";
-const del=document.createElement("button");
-del.className="red";
-del.textContent="DELETE ACCOUNT";
-del.onclick=()=>{methods.splice(i,1);renderMethods()};
-box.append(name,title,number,details,label,active,del);
-box._fields={name,title,number,details,active};
-area.appendChild(box);
-});
-}
-function addMethod(){
-const name=$("methodName").value.trim();
-const title=$("accountTitle").value.trim();
-const number=$("accountNumber").value.trim();
-const details=$("accountDetails").value.trim();
-if(!name||!title||!number){alert("Fill method, holder and account number");return}
-methods.push({name,title,number,details,active:true});
-$("methodName").value="";
-$("accountTitle").value="";
-$("accountNumber").value="";
-$("accountDetails").value="";
-renderMethods();
-}
-async function saveMethods(){
-try{
-const list=[...$("methods").children].map(box=>{
-const f=box._fields;
-return{
-name:f.name.value.trim(),
-title:f.title.value.trim(),
-number:f.number.value.trim(),
-details:f.details.value.trim(),
-active:f.active.checked
-};
-});
-if(list.some(m=>!m.name||!m.title||!m.number)){
-alert("Complete all account details");return;
-}
-await db.collection("settings").doc("paymentMethods").set({list});
-methods=list;
-alert("Payment accounts saved!");
-}catch(e){alert(e.message)}
+      if(p.screenshotUrl){
+        const img=document.createElement("img");
+        img.src=p.screenshotUrl;
+        img.alt="Payment screenshot";
+        img.style.width="100%";
+        img.style.maxWidth="350px";
+        img.style.borderRadius="10px";
+        div.appendChild(img);
+      }
+
+      if(p.status==="Pending"){
+        const approve=document.createElement("button");
+        approve.textContent="APPROVE";
+        approve.className="green";
+        approve.onclick=()=>reviewPayment(doc.id,"Approved");
+        div.appendChild(approve);
+
+        const reject=document.createElement("button");
+        reject.textContent="DECLINE";
+        reject.className="red";
+        reject.onclick=()=>reviewPayment(doc.id,"Rejected");
+        div.appendChild(reject);
+      }
+
+      area.appendChild(div);
+    });
+  }catch(e){
+    area.textContent="Error: "+e.message;
+  }
 }
 
-// ORDERS
-async function loadOrders(){
-$("orders").textContent="Loading...";
-try{
-const s=await db.collection("orders").orderBy("createdAt","desc").get();
-orders=s.docs.map(d=>({id:d.id,...d.data()}));
-$("total").textContent=orders.length;
-$("pending").textContent=orders.filter(o=>o.status==="Pending").length;
-$("approved").textContent=orders.filter(o=>o.status==="Approved").length;
-$("rejected").textContent=orders.filter(o=>o.status==="Rejected").length;
-renderOrders();
-}catch(e){$("orders").textContent=e.message}
-}
-function renderOrders(){
-const area=$("orders");area.innerHTML="";
-if(!orders.length){area.textContent="No orders yet";return}
-orders.forEach(o=>{
-const box=document.createElement("div");
-box.className="order";
-const p=document.createElement("p");
-p.style.whiteSpace="pre-line";
-p.textContent="Order ID: "+o.orderId+
-"\nPlayer UID: "+o.playerUid+
-"\nPlayer Name: "+o.playerName+
-"\nDiamonds: "+o.diamonds+
-"\nAmount: Rs. "+o.price+
-"\nPayment: "+o.paymentMethod+
-"\nStatus: "+o.status;
-box.appendChild(p);
-if(o.status==="Pending"){
-makeButton(box,"APPROVE","green",()=>updateOrder(o.id,"Approved"));
-makeButton(box,"REJECT","red",()=>updateOrder(o.id,"Rejected"));
-}
-if(o.status==="Approved"){
-makeButton(box,"MARK COMPLETED","green",()=>updateOrder(o.id,"Completed"));
-}
-area.appendChild(box);
-});
-}
-function makeButton(parent,text,style,fn){
-const b=document.createElement("button");
-b.textContent=text;b.className=style;b.onclick=fn;parent.appendChild(b);
-}
-async function updateOrder(id,status){
-if(!confirm("Change status to "+status+"?"))return;
-try{
-await db.collection("orders").doc(id).update({
-status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-});
-alert("Order updated");await loadOrders();
-}catch(e){alert(e.message)}
-}
-
-// PACKAGES
-async function loadPackages(){
-try{
-const d=await db.collection("settings").doc("packages").get();
-packages=d.exists&&Array.isArray(d.data().list)?d.data().list:
-[[2500,2000],[3500,3000],[5000,4000],[7000,5000],[10000,7500],[12000,9000],[15000,10000]];
-renderPackages();
-}catch(e){alert(e.message)}
-}
-function renderPackages(){
-const area=$("packages");area.innerHTML="";
-packages.forEach((p,i)=>{
-const box=document.createElement("div");box.className="method";
-const diamond=document.createElement("input");
-diamond.type="number";diamond.value=p[0];diamond.placeholder="Diamonds";
-const price=document.createElement("input");
-price.type="number";price.value=p[1];price.placeholder="Price";
-const del=document.createElement("button");
-del.className="red";del.textContent="DELETE";
-del.onclick=()=>{packages.splice(i,1);renderPackages()};
-box.append(diamond,price,del);
-box._fields={diamond,price};area.appendChild(box);
-});
-}
-function addPackage(){packages.push([1000,1000]);renderPackages()}
-async function savePackages(){
-try{
-const list=[...$("packages").children].map(b=>[
-Number(b._fields.diamond.value),Number(b._fields.price.value)
-]);
-if(!list.length||list.some(p=>!Number.isSafeInteger(p[0])||!Number.isSafeInteger(p[1])||p[0]<=0||p[1]<=0)){
-alert("Enter valid packages");return;
-}
-await db.collection("settings").doc("packages").set({list});
-packages=list;alert("Packages saved!");
-}catch(e){alert(e.message)}
+async function reviewPayment(id,status){
+  alert(
+    "Payment review UI ready. Secure wallet credit is not enabled yet. "+
+    "Do not manually credit customer balance."
+  );
 }
 </script>
-</body>
-</html>
