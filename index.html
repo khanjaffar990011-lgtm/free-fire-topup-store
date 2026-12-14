@@ -1,0 +1,287 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FREE FIRE TOPUP STORE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#eff8ff;color:#123047}
+header{background:linear-gradient(135deg,#0284c7,#38bdf8);color:white;text-align:center;padding:30px 15px}
+header h1{margin:0;font-size:27px}
+header p{margin:10px 0 0}
+.container{max-width:650px;margin:auto;padding:18px}
+.card{background:white;padding:20px;border-radius:16px;margin:15px 0;box-shadow:0 4px 16px #0000000d}
+h2{color:#0284c7;margin-top:0}
+.packages{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.package{border:2px solid #dbeafe;border-radius:12px;padding:17px 8px;text-align:center;cursor:pointer;background:white}
+.package.selected{border-color:#0284c7;background:#e0f2fe}
+.package h3{margin:5px;color:#0369a1}
+.price{font-size:19px;font-weight:bold;color:#0c4a6e}
+input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;background:white}
+button{border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:bold;cursor:pointer}
+.buy{background:#0284c7;color:white;width:100%;margin-top:12px}
+.buy:disabled{opacity:.5}
+.small{font-size:13px;color:#64748b;line-height:1.6}
+.payment{background:#e0f2fe;padding:12px;border-radius:10px;margin:10px 0}
+.hidden{display:none}
+#message{padding:12px;border-radius:9px;margin-top:12px;display:none;overflow-wrap:anywhere}
+.success{background:#dcfce7;color:#166534}
+.error{background:#fee2e2;color:#991b1b}
+footer{text-align:center;padding:25px;color:#64748b}
+a{color:#0284c7}
+</style>
+</head>
+<body>
+
+<header>
+<h1>💎 FREE FIRE TOPUP STORE</h1>
+<p>Fast • Secure • Reliable Top-Up</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>💎 Select Diamond Package</h2>
+<div class="packages">
+<div class="package" onclick="choose(2500,2000,this)">
+<h3>2500 Diamonds</h3>
+<div class="price">Rs. 2,000</div>
+</div>
+<div class="package" onclick="choose(3500,3000,this)">
+<h3>3500 Diamonds</h3>
+<div class="price">Rs. 3,000</div>
+</div>
+<div class="package" onclick="choose(5000,4000,this)">
+<h3>5000 Diamonds</h3>
+<div class="price">Rs. 4,000</div>
+</div>
+<div class="package" onclick="choose(7000,5000,this)">
+<h3>7000 Diamonds</h3>
+<div class="price">Rs. 5,000</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h2>📝 Place Your Order</h2>
+
+<label>Selected Package</label>
+<input id="package" readonly placeholder="Select a package above">
+
+<label>Player UID</label>
+<input id="uid" type="text" placeholder="Enter Free Fire Player UID">
+
+<label>Player Name</label>
+<input id="player" type="text" placeholder="Enter Player Name">
+
+<label>Payment Method</label>
+<select id="method">
+<option value="">Select Payment Method</option>
+<option>Easypaisa</option>
+<option>JazzCash</option>
+<option>Bank Transfer</option>
+</select>
+
+<div id="paymentInfo" class="payment hidden">
+<strong>Payment Details</strong>
+<p id="paymentText" class="small">Loading payment details...</p>
+</div>
+
+<button class="buy" id="submit" onclick="placeOrder()" disabled>
+BUY NOW
+</button>
+
+<div id="message"></div>
+</div>
+
+<div class="card">
+<h2>📦 Order Tracking</h2>
+<input id="trackId" placeholder="Enter your Order ID">
+<button class="buy" onclick="trackOrder()">Check Order Status</button>
+<div id="trackingResult"></div>
+</div>
+
+<div class="card">
+<h2>📞 Customer Support</h2>
+<p>WhatsApp: +92 336 3895105</p>
+<a href="https://wa.me/923363895105" target="_blank">
+<button class="buy">Contact WhatsApp Support</button>
+</a>
+</div>
+
+<p class="small" style="text-align:center">
+Payment screenshot WhatsApp support par order ID ke saath bhejein.
+Orders payment verification ke baad process honge.
+</p>
+
+</div>
+
+<footer>© 2026 FREE FIRE TOPUP STORE</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+ apiKey: "AIzaSyBBTVIUS8moOwmIwynnpQ-aNr35NqAr4To",
+ authDomain: "free-fire-topup-store.firebaseapp.com",
+ projectId: "free-fire-topup-store",
+ storageBucket: "free-fire-topup-store.firebasestorage.app",
+ messagingSenderId: "466820025492",
+ appId: "1:466820025492:web:106153db429a221a9bf881"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let selectedDiamonds = 0;
+let selectedPrice = 0;
+let currentSettings = {};
+
+const supportNumber = "923363895105";
+
+function choose(diamonds,price,element){
+ selectedDiamonds=diamonds;
+ selectedPrice=price;
+ document.querySelectorAll(".package").forEach(p=>p.classList.remove("selected"));
+ element.classList.add("selected");
+ document.getElementById("package").value =
+ diamonds+" Diamonds - Rs. "+price;
+ document.getElementById("submit").disabled=false;
+}
+
+function showMessage(text,type){
+ const box=document.getElementById("message");
+ box.textContent=text;
+ box.className=type;
+ box.style.display="block";
+}
+
+async function loadSettings(){
+ try{
+  const doc=await db.collection("settings").doc("payments").get();
+  if(doc.exists){
+   currentSettings=doc.data();
+   document.getElementById("paymentText").textContent =
+   "Easypaisa: "+(currentSettings.easypaisa||"Contact support")+
+   " | JazzCash: "+(currentSettings.jazzcash||"Contact support")+
+   " | Bank: "+(currentSettings.bank||"Contact support");
+  }else{
+   document.getElementById("paymentText").textContent =
+   "Please contact WhatsApp support for payment details.";
+  }
+ }catch(e){
+  document.getElementById("paymentText").textContent =
+  "Please contact WhatsApp support for payment details.";
+ }
+}
+
+document.getElementById("method").addEventListener("change",function(){
+ document.getElementById("paymentInfo").classList.toggle("hidden",!this.value);
+});
+
+async function placeOrder(){
+ const uid=document.getElementById("uid").value.trim();
+ const player=document.getElementById("player").value.trim();
+ const method=document.getElementById("method").value;
+ const btn=document.getElementById("submit");
+
+ if(!selectedDiamonds)return showMessage("Please select a package.","error");
+ if(!/^[0-9]{5,15}$/.test(uid))return showMessage("Enter a valid Player UID.","error");
+ if(player.length<2)return showMessage("Enter Player Name.","error");
+ if(!method)return showMessage("Select payment method.","error");
+
+ btn.disabled=true;
+ btn.textContent="Please wait...";
+
+ try{
+  let user=auth.currentUser;
+  if(!user){
+   const result=await auth.signInAnonymously();
+   user=result.user;
+  }
+
+  const orderRef=db.collection("orders").doc();
+
+  await orderRef.set({
+   orderId:orderRef.id,
+   ownerUid:user.uid,
+   playerUid:uid,
+   playerName:player,
+   diamonds:selectedDiamonds,
+   price:selectedPrice,
+   paymentMethod:method,
+   status:"Pending",
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+
+  showMessage("Order submitted! Order ID: "+orderRef.id,"success");
+
+  const message="New Free Fire Top-Up Order\nOrder ID: "+orderRef.id+
+  "\nPlayer UID: "+uid+
+  "\nPlayer Name: "+player+
+  "\nPackage: "+selectedDiamonds+" Diamonds"+
+  "\nAmount: Rs. "+selectedPrice+
+  "\nPayment: "+method+
+  "\nPlease verify my payment.";
+
+  document.getElementById("trackId").value=orderRef.id;
+
+  const wa=document.createElement("a");
+  wa.href="https://wa.me/"+supportNumber+"?text="+encodeURIComponent(message+
+  "\nI will send my payment screenshot here.");
+  wa.target="_blank";
+  wa.textContent=" Send payment screenshot on WhatsApp";
+  wa.style.display="block";
+  wa.style.marginTop="12px";
+  document.getElementById("message").appendChild(wa);
+
+ }catch(e){
+  showMessage("Order failed: "+e.message,"error");
+ }finally{
+  btn.disabled=false;
+  btn.textContent="BUY NOW";
+ }
+}
+
+async function trackOrder(){
+ const id=document.getElementById("trackId").value.trim();
+ const result=document.getElementById("trackingResult");
+ if(!id){result.textContent="Enter Order ID.";return;}
+
+ result.textContent="Checking...";
+ try{
+  const user=auth.currentUser;
+  if(!user)throw Error("Please place your order using this browser first.");
+
+  const doc=await db.collection("orders").doc(id).get();
+  if(!doc.exists)throw Error("Order not found.");
+
+  const data=doc.data();
+  if(data.ownerUid!==user.uid)throw Error("This order does not belong to this browser.");
+
+  result.innerHTML="";
+  const p=document.createElement("p");
+  p.textContent="Order Status: "+data.status;
+  p.style.fontWeight="bold";
+  p.style.color=data.status==="Approved"?"green":
+  data.status==="Rejected"?"red":"#b45309";
+  result.appendChild(p);
+ }catch(e){
+  result.textContent=e.message;
+ }
+}
+
+auth.onAuthStateChanged(user=>{
+ if(user)console.log("Customer authentication ready");
+});
+
+loadSettings();
+</script>
+</body>
+</html>
