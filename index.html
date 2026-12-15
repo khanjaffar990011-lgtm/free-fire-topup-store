@@ -275,9 +275,59 @@ document.getElementById("balance").textContent=
 money(d.exists?d.data().balance:0);
 }
 
+
 async function loadPackages(){
-const area=document.getElementById("packages");
-area.textContent="Loading packages...";
+  const a = document.getElementById("packages");
+  a.innerHTML = "Loading packages...";
+
+  try {
+    const d = await db.collection("settings").doc("packages").get();
+
+    if (d.exists) {
+      const raw = d.data().list;
+
+      if (Array.isArray(raw)) {
+        packages = raw;
+      } else if (raw && typeof raw === "object") {
+        packages = Object.values(raw).map(p => [
+          Number(p.diamonds),
+          Number(p.price)
+        ]).filter(p => p[0] > 0 && p[1] > 0);
+      }
+    }
+
+    a.innerHTML = "";
+
+    if (!packages.length) {
+      a.textContent = "No diamond packages available.";
+      return;
+    }
+
+    packages.forEach(p => {
+      const x = document.createElement("div");
+      x.className = "package";
+
+      const h = document.createElement("h3");
+      h.textContent = "💎 " + p[0] + " Diamonds";
+
+      const price = document.createElement("p");
+      price.textContent = money(p[1]);
+
+      const btn = document.createElement("button");
+      btn.textContent = "BUY NOW";
+      btn.onclick = () => alert(
+        "Secure wallet checkout is not configured yet."
+      );
+
+      x.append(h, price, btn);
+      a.appendChild(x);
+    });
+
+  } catch(e) {
+    a.textContent = "Package error: " + e.message;
+  }
+}
+
 
 try{
 const d=await db.collection("settings").doc("packages").get();
