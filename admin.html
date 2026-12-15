@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Free Fire Admin Panel</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#eff8ff;color:#123047;font-family:Arial}
@@ -15,7 +16,9 @@ h2{color:#0284c7;margin-top:0}
 input,select{width:100%;padding:12px;margin:7px 0 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
 button{width:100%;padding:13px;border:0;border-radius:9px;background:#0284c7;color:white;font-weight:bold;margin:6px 0;cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
-.green{background:#16a34a}.red{background:#dc2626}.grey{background:#64748b}
+.green{background:#16a34a}
+.red{background:#dc2626}
+.grey{background:#64748b}
 .hidden{display:none!important}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .stat{background:#e0f2fe;padding:15px;text-align:center;border-radius:10px}
@@ -28,6 +31,7 @@ img.preview{width:100%;max-width:350px;border-radius:10px;display:block;margin:1
 .status{font-weight:bold}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -92,6 +96,7 @@ img.preview{width:100%;max-width:350px;border-radius:10px;display:block;margin:1
 
 <div class="card">
 <h2>💎 Diamond Packages</h2>
+<p class="small">Changes here are saved to settings/packages and displayed on the customer panel.</p>
 <div id="packages">Loading...</div>
 <button class="green" onclick="addPackage()">+ ADD NEW PACKAGE</button>
 <button onclick="savePackages()">SAVE PACKAGE PRICES</button>
@@ -164,29 +169,47 @@ function money(value){
 return "Rs. "+Number(value||0).toLocaleString("en-PK");
 }
 
+function safeDate(value){
+if(!value)return "Date unavailable";
+try{
+return value.toDate().toLocaleString();
+}catch(e){
+return "Date unavailable";
+}
+}
+
 auth.onAuthStateChanged(user=>{
+
 if(adminCheck(user)){
 showDashboard();
 }else{
+
 document.getElementById("loginBox").classList.remove("hidden");
 document.getElementById("dashboard").classList.add("hidden");
+
 if(user){
 auth.signOut();
 message("loginMessage","Unauthorized admin account.");
 }
+
 }
+
 });
 
 async function login(){
+
 const btn=document.getElementById("loginBtn");
 btn.disabled=true;
 message("loginMessage","Signing in...");
 
 try{
+
 const email=document.getElementById("email").value.trim();
 const password=document.getElementById("password").value;
 
-if(!email||!password)throw Error("Enter email and password.");
+if(!email||!password){
+throw Error("Enter email and password.");
+}
 
 const result=await auth.signInWithEmailAndPassword(email,password);
 
@@ -196,11 +219,17 @@ throw Error("This account is not authorized as admin.");
 }
 
 showDashboard();
+
 }catch(e){
+
 message("loginMessage","Login failed: "+e.message);
+
 }finally{
+
 btn.disabled=false;
+
 }
+
 }
 
 async function logout(){
@@ -208,6 +237,7 @@ await auth.signOut();
 }
 
 async function showDashboard(){
+
 document.getElementById("loginBox").classList.add("hidden");
 document.getElementById("dashboard").classList.remove("hidden");
 
@@ -224,15 +254,18 @@ loadReviews()
 ]);
 
 message("globalMessage","Dashboard loaded. Check individual sections for errors.");
+
 }
 
 // PAYMENT REQUESTS
 
 async function loadPaymentRequests(){
+
 const area=document.getElementById("paymentRequests");
 area.textContent="Loading...";
 
 try{
+
 requireAdmin();
 
 const snap=await db.collection("paymentRequests")
@@ -247,30 +280,34 @@ return;
 }
 
 snap.forEach(doc=>{
+
 const p=doc.data();
 const div=document.createElement("div");
 div.className="order";
 
 const details=document.createElement("p");
 details.style.whiteSpace="pre-line";
+
 details.textContent=
 "Request ID: "+doc.id+
 "\nCustomer: "+(p.ownerName||"Customer")+
-"\nCustomer UID: "+p.ownerUid+
+"\nCustomer UID: "+(p.ownerUid||"")+
 "\nAmount: "+money(p.amount)+
-"\nMethod: "+p.paymentMethod+
+"\nMethod: "+(p.paymentMethod||"")+
 "\nTransaction ID: "+(p.transactionId||"Not provided")+
-"\nStatus: "+p.status;
+"\nDate: "+safeDate(p.createdAt);
 
 div.appendChild(details);
 
 if(p.screenshotUrl){
+
 const img=document.createElement("img");
 img.src=p.screenshotUrl;
 img.className="preview";
 img.alt="Payment screenshot";
 img.loading="lazy";
 div.appendChild(img);
+
 }
 
 const status=document.createElement("p");
@@ -279,6 +316,7 @@ status.textContent="Status: "+p.status;
 div.appendChild(status);
 
 if(p.status==="Pending"){
+
 const approve=document.createElement("button");
 approve.className="green";
 approve.textContent="APPROVE PAYMENT + ADD BALANCE";
@@ -290,20 +328,27 @@ reject.className="red";
 reject.textContent="REJECT PAYMENT";
 reject.onclick=()=>reviewPayment(doc.id,"Rejected",reject);
 div.appendChild(reject);
+
 }
 
 area.appendChild(div);
+
 });
 
 }catch(e){
+
 area.textContent="Payment loading error: "+e.message;
+
 }
+
 }
 
 // ATOMIC PAYMENT APPROVAL
 
 async function reviewPayment(id,status,button){
+
 try{
+
 requireAdmin();
 
 const confirmText=status==="Approved"
@@ -317,11 +362,15 @@ button.textContent="PROCESSING...";
 
 const paymentRef=db.collection("paymentRequests").doc(id);
 
+let creditedBalance=null;
+
 await db.runTransaction(async transaction=>{
 
 const paymentDoc=await transaction.get(paymentRef);
 
-if(!paymentDoc.exists)throw Error("Payment request not found.");
+if(!paymentDoc.exists){
+throw Error("Payment request not found.");
+}
 
 const p=paymentDoc.data();
 
@@ -330,6 +379,7 @@ throw Error("This payment has already been reviewed.");
 }
 
 if(status==="Rejected"){
+
 transaction.update(paymentRef,{
 status:"Rejected",
 reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),
@@ -348,6 +398,7 @@ createdAt:firebase.firestore.FieldValue.serverTimestamp()
 });
 
 return;
+
 }
 
 if(!Number.isSafeInteger(p.amount)||p.amount<2000){
@@ -369,6 +420,8 @@ const newBalance=oldBalance+p.amount;
 if(!Number.isSafeInteger(newBalance)){
 throw Error("Wallet balance limit exceeded.");
 }
+
+creditedBalance=newBalance;
 
 transaction.set(walletRef,{
 balance:newBalance,
@@ -398,11 +451,7 @@ createdAt:firebase.firestore.FieldValue.serverTimestamp()
 });
 
 if(status==="Approved"){
-alert("Payment approved. Wallet balance credited successfully: "+money(
-(await db.collection("wallets").doc(
-(await paymentRef.get()).data().ownerUid
-).get()).data().balance
-));
+alert("Payment approved. Customer wallet credited: "+money(creditedBalance));
 }else{
 alert("Payment rejected successfully.");
 }
@@ -414,24 +463,31 @@ loadReviews()
 ]);
 
 }catch(e){
+
 alert("Operation failed: "+e.message);
 await loadPaymentRequests();
+
 }finally{
+
 if(button){
 button.disabled=false;
 button.textContent=status==="Approved"?
 "APPROVE PAYMENT + ADD BALANCE":"REJECT PAYMENT";
 }
+
 }
+
 }
 
 // ORDERS
 
 async function loadOrders(){
+
 const area=document.getElementById("orders");
 area.textContent="Loading...";
 
 try{
+
 requireAdmin();
 
 const snap=await db.collection("orders")
@@ -439,9 +495,11 @@ const snap=await db.collection("orders")
 
 area.innerHTML="";
 
-let pending=0,approved=0;
+let pending=0;
+let approved=0;
 
 snap.forEach(doc=>{
+
 const o=doc.data();
 
 if(o.status==="Pending")pending++;
@@ -452,17 +510,21 @@ div.className="order";
 
 const p=document.createElement("p");
 p.style.whiteSpace="pre-line";
+
 p.textContent=
 "Order ID: "+doc.id+
-"\nPlayer UID: "+o.playerUid+
-"\nPlayer Name: "+o.playerName+
+"\nCustomer UID: "+(o.ownerUid||"")+
+"\nPlayer UID: "+(o.playerUid||"")+
+"\nPlayer Name: "+(o.playerName||"")+
 "\nDiamonds: "+o.diamonds+
 "\nPrice: "+money(o.price)+
-"\nStatus: "+o.status;
+"\nStatus: "+o.status+
+"\nDate: "+safeDate(o.createdAt);
 
 div.appendChild(p);
 
 if(o.status==="Pending"){
+
 const approve=document.createElement("button");
 approve.className="green";
 approve.textContent="MARK APPROVED";
@@ -474,24 +536,33 @@ reject.className="red";
 reject.textContent="REJECT ORDER";
 reject.onclick=()=>updateOrder(doc.id,"Rejected",reject);
 div.appendChild(reject);
+
 }
 
 area.appendChild(div);
+
 });
 
 document.getElementById("total").textContent=snap.size;
 document.getElementById("pending").textContent=pending;
 document.getElementById("approved").textContent=approved;
 
-if(snap.empty)area.textContent="No orders.";
+if(snap.empty){
+area.textContent="No orders.";
+}
 
 }catch(e){
+
 area.textContent="Order error: "+e.message;
+
 }
+
 }
 
 async function updateOrder(id,status,button){
+
 try{
+
 requireAdmin();
 
 if(!confirm("Change order status to "+status+"?"))return;
@@ -507,19 +578,26 @@ alert("Order status updated successfully.");
 await loadOrders();
 
 }catch(e){
+
 alert("Order update failed: "+e.message);
+
 }finally{
+
 button.disabled=false;
+
 }
+
 }
 
 // WALLETS
 
 async function loadWallets(){
+
 const area=document.getElementById("wallets");
 area.textContent="Loading...";
 
 try{
+
 requireAdmin();
 
 const snap=await db.collection("wallets").limit(100).get();
@@ -531,23 +609,32 @@ return;
 }
 
 snap.forEach(doc=>{
+
 const div=document.createElement("div");
 div.className="order";
+
 div.textContent=
 "Customer UID: "+doc.id+
 "\nBalance: "+money(doc.data().balance);
+
 area.appendChild(div);
+
 });
 
 }catch(e){
+
 area.textContent="Wallet error: "+e.message;
+
 }
+
 }
 
 // PAYMENT ACCOUNTS
 
 async function loadPayments(){
+
 try{
+
 requireAdmin();
 
 const d=await db.collection("settings").doc("payments").get();
@@ -560,36 +647,50 @@ document.getElementById("bank").value=p.bank||"";
 message("paymentMessage","Payment accounts loaded.");
 
 }catch(e){
+
 message("paymentMessage","Load failed: "+e.message);
+
 }
+
 }
 
 async function savePayments(){
+
 try{
+
 requireAdmin();
 
 await db.collection("settings").doc("payments").set({
+
 easypaisa:document.getElementById("easypaisa").value.trim(),
 jazzcash:document.getElementById("jazzcash").value.trim(),
 bank:document.getElementById("bank").value.trim()
+
 },{merge:true});
 
 message("paymentMessage","Payment accounts saved successfully!");
 
 }catch(e){
+
 message("paymentMessage","Save failed: "+e.message);
+
 }
+
 }
 
 // DIAMOND PACKAGES
 
 function renderPackages(){
+
 const area=document.getElementById("packages");
 area.innerHTML="";
 
-Object.keys(packages)
-.sort((a,b)=>Number(a)-Number(b))
-.forEach(key=>{
+const keys=Object.keys(packages).sort((a,b)=>{
+return Number(packages[a].diamonds)-Number(packages[b].diamonds);
+});
+
+keys.forEach(key=>{
+
 const p=packages[key];
 
 const row=document.createElement("div");
@@ -601,6 +702,7 @@ dl.textContent="Diamond Quantity";
 const diamonds=document.createElement("input");
 diamonds.type="number";
 diamonds.min="1";
+diamonds.step="1";
 diamonds.value=p.diamonds;
 diamonds.className="diamondsInput";
 
@@ -610,6 +712,7 @@ pl.textContent="Price (Rs.)";
 const price=document.createElement("input");
 price.type="number";
 price.min="1";
+price.step="1";
 price.value=p.price;
 price.className="priceInput";
 
@@ -625,76 +728,151 @@ row.remove();
 
 row.append(dl,diamonds,pl,price,remove);
 area.appendChild(row);
+
 });
+
+if(!keys.length){
+area.textContent="No packages. Click ADD NEW PACKAGE.";
+}
+
 }
 
 async function loadPackages(){
+
 try{
+
 requireAdmin();
 
 const d=await db.collection("settings").doc("packages").get();
 
-if(d.exists){
-const raw=d.data().list||{};
 packages={};
 
+if(d.exists){
+
+const data=d.data()||{};
+const raw=data.list??data;
+
 if(Array.isArray(raw)){
+
 raw.forEach(p=>{
-if(Array.isArray(p)){
-packages[String(p[0])]={
-diamonds:Number(p[0]),
-price:Number(p[1])
-};
+
+const diamonds=Number(Array.isArray(p)?p[0]:p?.diamonds);
+const price=Number(Array.isArray(p)?p[1]:p?.price);
+
+if(Number.isSafeInteger(diamonds)&&diamonds>0&&
+Number.isSafeInteger(price)&&price>0){
+
+packages[String(diamonds)]={diamonds,price};
+
 }
+
 });
-}else if(typeof raw==="object"){
+
+}else if(raw&&typeof raw==="object"){
+
 Object.keys(raw).forEach(key=>{
+
 const p=raw[key];
+
 if(p&&typeof p==="object"){
-packages[String(p.diamonds||key)]={
-diamonds:Number(p.diamonds||key),
-price:Number(p.price)
-};
+
+const diamonds=Number(p.diamonds||key);
+const price=Number(p.price);
+
+if(Number.isSafeInteger(diamonds)&&diamonds>0&&
+Number.isSafeInteger(price)&&price>0){
+
+packages[String(diamonds)]={diamonds,price};
+
 }
+
+}
+
 });
+
 }
+
 }
 
 renderPackages();
-message("packageMessage","Packages loaded.");
+message("packageMessage","Packages loaded successfully.");
 
 }catch(e){
+
 message("packageMessage","Load failed: "+e.message);
+
 }
+
 }
 
 function addPackage(){
-const key="new"+Date.now();
-packages[key]={diamonds:100,price:100};
-renderPackages();
+
+const area=document.getElementById("packages");
+
+if(area.textContent.includes("No packages")){
+area.innerHTML="";
+}
+
+const row=document.createElement("div");
+row.className="packageRow";
+
+const dl=document.createElement("label");
+dl.textContent="Diamond Quantity";
+
+const diamonds=document.createElement("input");
+diamonds.type="number";
+diamonds.min="1";
+diamonds.step="1";
+diamonds.value="100";
+diamonds.className="diamondsInput";
+
+const pl=document.createElement("label");
+pl.textContent="Price (Rs.)";
+
+const price=document.createElement("input");
+price.type="number";
+price.min="1";
+price.step="1";
+price.value="100";
+price.className="priceInput";
+
+const remove=document.createElement("button");
+remove.className="red";
+remove.textContent="DELETE PACKAGE";
+remove.onclick=()=>row.remove();
+
+row.append(dl,diamonds,pl,price,remove);
+area.appendChild(row);
+
 }
 
 async function savePackages(){
+
 try{
+
 requireAdmin();
 
 const rows=[...document.querySelectorAll(".packageRow")];
 const result={};
 
 for(const row of rows){
+
 const diamonds=Number(row.querySelector(".diamondsInput").value);
 const price=Number(row.querySelector(".priceInput").value);
 
 if(!Number.isSafeInteger(diamonds)||diamonds<=0||
 !Number.isSafeInteger(price)||price<=0){
+
 throw Error("Enter valid whole numbers for diamonds and price.");
+
 }
 
 if(result[String(diamonds)]){
-throw Error("Duplicate diamond quantity.");
+throw Error("Duplicate diamond quantity: "+diamonds);
 }
 
 result[String(diamonds)]={diamonds,price};
+
 }
 
 if(!Object.keys(result).length){
@@ -708,17 +886,23 @@ list:result
 packages=result;
 renderPackages();
 
-message("packageMessage","All package changes saved successfully!");
+message("packageMessage",
+"All package changes saved successfully! Refresh customer website to verify.");
 
 }catch(e){
+
 message("packageMessage","Save failed: "+e.message);
+
 }
+
 }
 
 // STORE SETTINGS
 
 async function loadStoreSettings(){
+
 try{
+
 requireAdmin();
 
 const d=await db.collection("settings").doc("purchase").get();
@@ -733,33 +917,45 @@ String(p.maintenance===true);
 message("settingsMessage","Settings loaded.");
 
 }catch(e){
+
 message("settingsMessage","Load failed: "+e.message);
+
 }
+
 }
 
 async function saveStoreSettings(){
+
 try{
+
 requireAdmin();
 
 await db.collection("settings").doc("purchase").set({
+
 enabled:document.getElementById("purchaseEnabled").value==="true",
 maintenance:document.getElementById("maintenance").value==="true"
+
 },{merge:true});
 
 message("settingsMessage","Store settings saved successfully!");
 
 }catch(e){
+
 message("settingsMessage","Save failed: "+e.message);
+
 }
+
 }
 
 // REVIEW HISTORY
 
 async function loadReviews(){
+
 const area=document.getElementById("reviewHistory");
 area.textContent="Loading...";
 
 try{
+
 requireAdmin();
 
 const snap=await db.collection("paymentReviews")
@@ -773,6 +969,7 @@ return;
 }
 
 snap.forEach(doc=>{
+
 const p=doc.data();
 const div=document.createElement("div");
 div.className="order";
@@ -783,15 +980,21 @@ div.textContent=
 "\nAmount: "+money(p.amount)+
 "\nStatus: "+p.status+
 "\nPrevious Balance: "+money(p.previousBalance)+
-"\nNew Balance: "+money(p.newBalance);
+"\nNew Balance: "+money(p.newBalance)+
+"\nDate: "+safeDate(p.createdAt);
 
 area.appendChild(div);
+
 });
 
 }catch(e){
+
 area.textContent="History error: "+e.message;
+
 }
+
 }
+
 </script>
 </body>
 </html>
