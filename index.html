@@ -329,69 +329,76 @@ async function loadPackages(){
 }
 
 
-try{
-const d=await db.collection("settings").doc("packages").get();
+async function loadPackages(){
+  const area = document.getElementById("packages");
+  area.textContent = "Loading diamond packages...";
 
-if(!d.exists){
-area.textContent="No packages available.";
-return;
+  try {
+    const doc = await db.collection("settings")
+      .doc("packages").get();
+
+    if (!doc.exists) {
+      area.textContent = "Packages not found in Firebase.";
+      return;
+    }
+
+    const raw = doc.data().list || {};
+    let list = [];
+
+    if (Array.isArray(raw)) {
+      list = raw.map(p => ({
+        diamonds: Number(Array.isArray(p) ? p[0] : p.diamonds),
+        price: Number(Array.isArray(p) ? p[1] : p.price)
+      }));
+    } else {
+      list = Object.values(raw).map(p => ({
+        diamonds: Number(p.diamonds),
+        price: Number(p.price)
+      }));
+    }
+
+    list = list.filter(p =>
+      Number.isSafeInteger(p.diamonds) &&
+      Number.isSafeInteger(p.price) &&
+      p.diamonds > 0 &&
+      p.price > 0
+    );
+
+    list.sort((a,b) => a.diamonds - b.diamonds);
+
+    area.innerHTML = "";
+
+    if (!list.length) {
+      area.textContent = "No valid diamond packages found.";
+      return;
+    }
+
+    list.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "package";
+
+      const title = document.createElement("h3");
+      title.textContent = "💎 " + p.diamonds + " Diamonds";
+
+      const price = document.createElement("p");
+      price.textContent = money(p.price);
+
+      const btn = document.createElement("button");
+      btn.textContent = "BUY NOW";
+
+      btn.onclick = () => {
+        alert("Secure checkout is not configured yet. No balance deducted.");
+      };
+
+      card.append(title, price, btn);
+      area.appendChild(card);
+    });
+
+  } catch(e) {
+    area.textContent = "Package loading failed: " + e.message;
+  }
 }
 
-const raw=d.data().list||{};
-let list=[];
-
-if(Array.isArray(raw)){
-list=raw.map(p=>({
-diamonds:Number(Array.isArray(p)?p[0]:p.diamonds),
-price:Number(Array.isArray(p)?p[1]:p.price)
-}));
-}else if(raw&&typeof raw==="object"){
-list=Object.values(raw).map(p=>({
-diamonds:Number(p.diamonds),
-price:Number(p.price)
-}));
-}
-
-list=list.filter(p=>
-Number.isSafeInteger(p.diamonds)&&
-Number.isSafeInteger(p.price)&&
-p.diamonds>0&&p.price>0
-);
-
-list.sort((a,b)=>a.diamonds-b.diamonds);
-storePackages=list;
-area.innerHTML="";
-
-if(!list.length){
-area.textContent="No valid packages found.";
-return;
-}
-
-list.forEach(p=>{
-const card=document.createElement("div");
-card.className="package";
-
-const title=document.createElement("h3");
-title.textContent="💎 "+p.diamonds+" Diamonds";
-
-const price=document.createElement("p");
-price.textContent=money(p.price);
-
-const btn=document.createElement("button");
-btn.textContent="BUY NOW";
-
-btn.onclick=()=>{
-alert("Secure wallet checkout is not configured yet. No balance was deducted.");
-};
-
-card.append(title,price,btn);
-area.appendChild(card);
-});
-
-}catch(e){
-area.textContent="Package loading failed: "+e.message;
-}
-}
 
 async function loadProducts(){
 const area=document.getElementById("productList");
