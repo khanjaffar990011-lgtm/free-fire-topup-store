@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Free Fire Topup Store</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#eef3fa;color:#18304b;font-family:Arial,sans-serif}
@@ -12,6 +13,7 @@ header{background:#102b4c;color:white;padding:18px 4%;display:flex;justify-conte
 header h2{color:#38bdf8;margin:0}
 nav{display:flex;gap:6px;flex-wrap:wrap}
 button{border:0;padding:12px;border-radius:8px;background:#0284c7;color:white;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5;cursor:not-allowed}
 nav button{background:#24486c}
 input,select{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #ccd5e1;border-radius:8px}
 .container{max-width:1100px;margin:auto;padding:18px}
@@ -42,6 +44,7 @@ nav button{flex:1;font-size:11px;padding:10px 3px}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -63,23 +66,29 @@ nav button{flex:1;font-size:11px;padding:10px 3px}
 <button onclick="setMode('login')">LOGIN</button>
 <button onclick="setMode('register')">REGISTER</button>
 </div>
+
 <h2 id="authTitle">Customer Login</h2>
+
 <div id="registerFields" class="hidden">
 <label>Name</label>
 <input id="name" placeholder="Full name">
 <label>Mobile</label>
 <input id="mobile" placeholder="03XXXXXXXXX">
 </div>
+
 <label>Email</label>
 <input id="email" type="email" placeholder="Email">
+
 <label>Password</label>
 <input id="password" type="password" placeholder="Password (minimum 6)">
+
 <button style="width:100%" onclick="authenticate()" id="authBtn">LOGIN</button>
 <p id="authMsg" class="small"></p>
 </div>
 </section>
 
 <section id="app" class="hidden">
+
 <div class="hero">
 <h2>Welcome, <span id="customer">Customer</span> 👋</h2>
 <p>MY BALANCE</p>
@@ -106,19 +115,25 @@ nav button{flex:1;font-size:11px;padding:10px 3px}
 <div class="card">
 <h2>💳 Add Balance</h2>
 <p>Minimum deposit Rs. 2,000</p>
+
 <label>Amount</label>
 <input id="amount" type="number" min="2000" placeholder="Enter amount">
+
 <label>Payment Method</label>
 <select id="method">
 <option>Easypaisa</option>
 <option>JazzCash</option>
 <option>Bank Transfer</option>
 </select>
+
 <div class="item" id="paymentDetails">Payment details loading...</div>
+
 <label>Transaction ID</label>
 <input id="transaction" placeholder="Transaction ID">
+
 <label>Payment Screenshot</label>
 <input id="screenshot" type="file" accept="image/*">
+
 <button style="width:100%" id="depositBtn" onclick="deposit()">SUBMIT PAYMENT</button>
 <p id="depositMsg" class="message"></p>
 </div>
@@ -129,11 +144,13 @@ nav button{flex:1;font-size:11px;padding:10px 3px}
 <h2>Deposit History</h2>
 <div id="deposits">Loading...</div>
 </div>
+
 <div class="card">
 <h2>My Orders</h2>
 <div id="orders">Loading...</div>
 </div>
 </section>
+
 </section>
 </div>
 
@@ -154,6 +171,7 @@ appId:"1:466820025492:web:106153db429a221a9bf881"
 };
 
 firebase.initializeApp(firebaseConfig);
+
 const auth=firebase.auth();
 const db=firebase.firestore();
 
@@ -164,6 +182,7 @@ let mode="login";
 let user=null;
 let profile={};
 let storePackages=[];
+let packageUnsubscribe=null;
 
 function money(x){
 return "Rs. "+Number(x||0).toLocaleString("en-PK");
@@ -175,11 +194,17 @@ document.getElementById(id).textContent=text;
 
 function setMode(value){
 mode=value;
+
 document.getElementById("authTitle").textContent=
 value==="login"?"Customer Login":"Create Account";
+
 document.getElementById("authBtn").textContent=
 value==="login"?"LOGIN":"REGISTER";
-document.getElementById("registerFields").classList.toggle("hidden",value!=="register");
+
+document.getElementById("registerFields").classList.toggle(
+"hidden",value!=="register"
+);
+
 msg("authMsg","");
 }
 
@@ -188,30 +213,49 @@ const email=document.getElementById("email").value.trim();
 const password=document.getElementById("password").value;
 
 try{
-if(!email||password.length<6)throw Error("Enter valid email and password.");
+if(!email||password.length<6){
+throw Error("Enter valid email and password.");
+}
 
 if(mode==="register"){
+
 const name=document.getElementById("name").value.trim();
 const mobile=document.getElementById("mobile").value.trim();
 
-if(name.length<2||mobile.length<10)throw Error("Enter valid name and mobile.");
+if(name.length<2||mobile.length<10){
+throw Error("Enter valid name and mobile.");
+}
 
-const result=await auth.createUserWithEmailAndPassword(email,password);
-await result.user.updateProfile({displayName:name});
+const result=await auth.createUserWithEmailAndPassword(
+email,password
+);
+
+await result.user.updateProfile({
+displayName:name
+});
 
 await db.collection("users").doc(result.user.uid).set({
-name,mobile,email,
+name,
+mobile,
+email,
 createdAt:firebase.firestore.FieldValue.serverTimestamp()
 });
+
 }else{
 await auth.signInWithEmailAndPassword(email,password);
 }
+
 }catch(e){
 msg("authMsg",e.message);
 }
 }
 
 async function logout(){
+if(packageUnsubscribe){
+packageUnsubscribe();
+packageUnsubscribe=null;
+}
+
 await auth.signOut();
 }
 
@@ -219,22 +263,39 @@ function page(p){
 ["home","products","deposit","history"].forEach(x=>{
 document.getElementById(x).classList.toggle("hidden",x!==p);
 });
+
 if(p==="history")loadHistory();
 if(p==="deposit")loadPayment();
+
 window.scrollTo(0,0);
 }
 
 auth.onAuthStateChanged(async u=>{
+
 user=u;
+
 document.getElementById("authPage").classList.toggle("hidden",!!u);
 document.getElementById("app").classList.toggle("hidden",!u);
 document.getElementById("nav").classList.toggle("hidden",!u);
-if(!u)return;
+
+if(!u){
+if(packageUnsubscribe){
+packageUnsubscribe();
+packageUnsubscribe=null;
+}
+return;
+}
 
 try{
+
 const d=await db.collection("users").doc(u.uid).get();
-profile=d.exists?d.data():{name:u.displayName||"Customer"};
-document.getElementById("customer").textContent=profile.name||"Customer";
+
+profile=d.exists?d.data():{
+name:u.displayName||"Customer"
+};
+
+document.getElementById("customer").textContent=
+profile.name||"Customer";
 
 await Promise.all([
 loadBalance(),
@@ -242,57 +303,83 @@ loadPackages(),
 loadProducts(),
 loadPayment()
 ]);
+
 page("home");
+
 }catch(e){
 alert("Account loading error: "+e.message);
 }
+
 });
+
+// BALANCE
 
 async function loadBalance(){
 try{
 const d=await db.collection("wallets").doc(user.uid).get();
-document.getElementById("balance").textContent=money(d.exists?d.data().balance:0);
+
+document.getElementById("balance").textContent=
+money(d.exists?d.data().balance:0);
+
 }catch(e){
 document.getElementById("balance").textContent="Unavailable";
 }
 }
 
-// ONE PACKAGE LOADER
+// DIAMOND PACKAGES - REAL TIME LOADER
+
 async function loadPackages(){
+
 const area=document.getElementById("packages");
 const status=document.getElementById("packageStatus");
+
+if(packageUnsubscribe){
+packageUnsubscribe();
+packageUnsubscribe=null;
+}
+
 area.textContent="Loading packages...";
 status.textContent="Connecting to Firebase...";
 
 try{
-const d=await db.collection("settings").doc("packages").get();
 
-if(!d.exists){
+packageUnsubscribe=db.collection("settings")
+.doc("packages")
+.onSnapshot(snapshot=>{
+
+area.innerHTML="";
+
+if(!snapshot.exists){
+
+storePackages=[];
+
 area.textContent="Packages document not found.";
-status.textContent="Firebase document settings/packages is missing.";
+
+status.textContent=
+"Firebase document settings/packages is missing.";
+
 return;
 }
 
-const data=d.data();
-let raw=data.list;
-
-// Supports both list map and top-level package maps
-if(!raw){
-raw=data;
-}
+const data=snapshot.data()||{};
+const raw=data.list??[];
 
 let list=[];
 
 if(Array.isArray(raw)){
+
 list=raw.map(p=>({
-diamonds:Number(Array.isArray(p)?p[0]:p.diamonds),
-price:Number(Array.isArray(p)?p[1]:p.price)
+diamonds:Number(Array.isArray(p)?p[0]:p?.diamonds),
+price:Number(Array.isArray(p)?p[1]:p?.price)
 }));
+
 }else if(raw&&typeof raw==="object"){
+
 list=Object.values(raw).map(p=>({
 diamonds:Number(p?.diamonds),
 price:Number(p?.price)
 }));
+
 }
 
 list=list.filter(p=>
@@ -301,108 +388,184 @@ Number.isSafeInteger(p.price)&&p.price>0
 );
 
 list.sort((a,b)=>a.diamonds-b.diamonds);
+
 storePackages=list;
-area.innerHTML="";
 
 if(!list.length){
-area.textContent="No valid packages found. Check Firebase package data.";
-status.textContent="Firebase connected, but no valid diamond packages were found.";
+
+area.textContent="No valid packages found.";
+
+status.textContent=
+"Firebase connected, but package data is empty or invalid.";
+
 return;
 }
 
 list.forEach(p=>{
+
 const card=document.createElement("div");
 card.className="package";
 
 const title=document.createElement("h3");
-title.textContent="💎 "+p.diamonds.toLocaleString()+" Diamonds";
+title.textContent=
+"💎 "+p.diamonds.toLocaleString()+" Diamonds";
 
 const price=document.createElement("p");
 price.textContent=money(p.price);
 
 const btn=document.createElement("button");
 btn.textContent="BUY NOW";
+
 btn.onclick=()=>{
-alert("Wallet checkout is not configured yet. No balance has been deducted.");
+
+alert(
+"Package selected: "+p.diamonds+
+" Diamonds for "+money(p.price)+
+". Secure checkout is not enabled yet."
+);
+
 };
 
 card.append(title,price,btn);
 area.appendChild(card);
+
 });
 
-status.textContent=list.length+" diamond packages loaded successfully.";
+status.textContent=
+list.length+" diamond packages loaded successfully.";
+
+},error=>{
+
+area.textContent="Package loading error: "+error.message;
+
+status.textContent=
+"Could not read Firebase packages. Check Firestore Rules.";
+
+console.error("Package listener error:",error);
+
+});
 
 }catch(e){
-area.textContent="Package loading error: "+e.message;
-status.textContent="Could not read Firebase packages. Check Firestore Rules.";
-}
+
+area.textContent="Package error: "+e.message;
+status.textContent="Firebase connection failed.";
+
+console.error(e);
+
 }
 
+}
+
+// PRODUCTS
+
 async function loadProducts(){
+
 const area=document.getElementById("productList");
 area.textContent="Loading...";
 
 try{
+
 const d=await db.collection("settings").doc("products").get();
-const list=d.exists&&Array.isArray(d.data().list)?d.data().list:[];
+
+const list=d.exists&&Array.isArray(d.data().list)
+?d.data().list:[];
 
 area.innerHTML="";
+
 if(!list.length){
 area.textContent="Products coming soon.";
 return;
 }
 
 list.forEach(p=>{
+
 const card=document.createElement("div");
 card.className="package";
+
 const title=document.createElement("h3");
 title.textContent=p.name||"Product";
+
 const price=document.createElement("p");
 price.textContent=money(p.price);
+
 card.append(title,price);
 area.appendChild(card);
+
 });
+
 }catch(e){
 area.textContent="Product error: "+e.message;
 }
+
 }
 
+// PAYMENT DETAILS
+
 async function loadPayment(){
+
 try{
+
 const d=await db.collection("settings").doc("payments").get();
 const p=d.exists?d.data():{};
+
 document.getElementById("paymentDetails").textContent=
 "Easypaisa: "+(p.easypaisa||"Not configured")+
 "\nJazzCash: "+(p.jazzcash||"Not configured")+
 "\nBank: "+(p.bank||"Not configured");
+
 }catch(e){
-document.getElementById("paymentDetails").textContent="Payment details unavailable: "+e.message;
-}
+
+document.getElementById("paymentDetails").textContent=
+"Payment details unavailable: "+e.message;
+
 }
 
-document.getElementById("method").addEventListener("change",loadPayment);
+}
+
+document.getElementById("method").addEventListener(
+"change",loadPayment
+);
+
+// DEPOSIT
 
 async function deposit(){
+
 const amount=Number(document.getElementById("amount").value);
 const transaction=document.getElementById("transaction").value.trim();
 const method=document.getElementById("method").value;
 const file=document.getElementById("screenshot").files[0];
+
 const button=document.getElementById("depositBtn");
 
-if(!user){msg("depositMsg","Please login first.");return;}
-if(!Number.isSafeInteger(amount)||amount<2000){msg("depositMsg","Minimum deposit Rs. 2,000.");return;}
-if(transaction.length<4){msg("depositMsg","Enter valid transaction ID.");return;}
+if(!user){
+msg("depositMsg","Please login first.");
+return;
+}
+
+if(!Number.isSafeInteger(amount)||amount<2000){
+msg("depositMsg","Minimum deposit Rs. 2,000.");
+return;
+}
+
+if(transaction.length<4){
+msg("depositMsg","Enter valid transaction ID.");
+return;
+}
+
 if(!file||!file.type.startsWith("image/")||file.size>5*1024*1024){
-msg("depositMsg","Select an image under 5 MB.");return;
+msg("depositMsg","Select an image under 5 MB.");
+return;
 }
 
 button.disabled=true;
 button.textContent="PLEASE WAIT...";
 
 try{
+
 msg("depositMsg","Uploading screenshot...");
 
 const form=new FormData();
+
 form.append("file",file);
 form.append("upload_preset",PRESET);
 
@@ -412,11 +575,15 @@ const response=await fetch(
 );
 
 const result=await response.json();
-if(!response.ok||!result.secure_url)throw Error(result.error?.message||"Upload failed.");
+
+if(!response.ok||!result.secure_url){
+throw Error(result.error?.message||"Upload failed.");
+}
 
 const ref=db.collection("paymentRequests").doc();
 
 await ref.set({
+
 requestId:ref.id,
 ownerUid:user.uid,
 ownerName:profile.name||"",
@@ -426,72 +593,105 @@ transactionId:transaction,
 screenshotUrl:result.secure_url,
 status:"Pending",
 createdAt:firebase.firestore.FieldValue.serverTimestamp()
+
 });
 
-msg("depositMsg","Payment request submitted. Waiting for admin approval.");
+msg("depositMsg",
+"Payment request submitted. Waiting for admin approval."
+);
+
 document.getElementById("amount").value="";
 document.getElementById("transaction").value="";
 document.getElementById("screenshot").value="";
 
 }catch(e){
+
 msg("depositMsg","Submission failed: "+e.message);
+
 }finally{
+
 button.disabled=false;
 button.textContent="SUBMIT PAYMENT";
-}
+
 }
 
+}
+
+// HISTORY
+
 async function loadHistory(){
+
 if(!user)return;
 
 for(const [collection,id] of [
 ["paymentRequests","deposits"],
 ["orders","orders"]
 ]){
+
 const area=document.getElementById(id);
 area.textContent="Loading...";
 
 try{
+
 const snap=await db.collection(collection)
 .where("ownerUid","==",user.uid).get();
 
 area.innerHTML="";
+
 if(snap.empty){
 area.textContent="No records yet.";
 continue;
 }
 
 const docs=[];
+
 snap.forEach(doc=>docs.push(doc));
+
 docs.sort((a,b)=>
 (b.data().createdAt?.toMillis?.()||0)-
 (a.data().createdAt?.toMillis?.()||0)
 );
 
 docs.forEach(doc=>{
+
 const d=doc.data();
 const item=document.createElement("div");
+
 item.className="item";
 
 if(collection==="orders"){
-item.textContent="Order: "+doc.id+
+
+item.textContent=
+"Order: "+doc.id+
 "\nDiamonds: "+d.diamonds+
 "\nPrice: "+money(d.price)+
 "\nStatus: "+d.status;
+
 }else{
-item.textContent="Request: "+doc.id+
+
+item.textContent=
+"Request: "+doc.id+
 "\nAmount: "+money(d.amount)+
 "\nMethod: "+d.paymentMethod+
 "\nTransaction: "+(d.transactionId||"")+
 "\nStatus: "+d.status;
+
 }
+
 area.appendChild(item);
+
 });
+
 }catch(e){
+
 area.textContent="History error: "+e.message;
+
 }
+
 }
+
 }
+
 </script>
 </body>
 </html>
