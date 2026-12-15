@@ -213,7 +213,7 @@ btn.disabled=false;
 async function logout(){
 await auth.signOut();
 }
-
+await db.enableNetwork();
 async function showDashboard(){
 document.getElementById("loginBox").classList.add("hidden");
 document.getElementById("dashboard").classList.remove("hidden");
