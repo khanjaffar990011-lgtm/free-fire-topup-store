@@ -6,21 +6,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Free Fire Topup Store</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eef3fa;color:#18304b;font-family:Arial}button{border:0;padding:12px;border-radius:8px;background:#0284c7;color:white;cursor:pointer;font-weight:bold}input,select{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #ccd5e1;border-radius:8px}header{background:#102b4c;color:white;padding:18px 4%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}header h2{color:#38bdf8;margin:0}nav{display:flex;gap:7px;flex-wrap:wrap}nav button{background:#24486c}.container{max-width:1250px;margin:auto;padding:20px}.card{background:white;border-radius:13px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #0001}.auth{max-width:450px;margin:40px auto}.hidden{display:none!important}.hero{background:linear-gradient(120deg,#102b4c,#075985);color:white;padding:24px;border-radius:14px;margin-bottom:18px}.hero h2{color:white}.balance{font-size:30px;color:#67e8f9;font-weight:bold;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.package{padding:16px;border:1px solid #dbeafe;border-radius:12px;text-align:center;background:#f8fbff}.package h3{color:#0369a1}.package button{width:100%}.tabs{display:flex;gap:8px}.tabs button{flex:1}.item{border:1px solid #dbeafe;border-radius:9px;padding:13px;margin:10px 0;overflow-wrap:anywhere}.small{font-size:13px;color:#64748b}.green{background:#16a34a}footer{text-align:center;padding:25px;color:#64748b}@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.container{padding:12px}header h2{font-size:18px}nav{width:100%}nav button{flex:1;font-size:11px;padding:10px 3px}.card{padding:14px}.package{padding:10px}.package h3{font-size:14px}}
+*{box-sizing:border-box}
+body{margin:0;background:#eef3fa;color:#18304b;font-family:Arial}
+button{border:0;padding:12px;border-radius:8px;background:#0284c7;color:white;cursor:pointer;font-weight:bold}
+input,select{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #ccd5e1;border-radius:8px}
+header{background:#102b4c;color:white;padding:18px 4%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h2{color:#38bdf8;margin:0}
+nav{display:flex;gap:7px;flex-wrap:wrap}
+nav button{background:#24486c}
+.container{max-width:1100px;margin:auto;padding:18px}
+.card{background:white;border-radius:13px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
+.auth{max-width:450px;margin:40px auto}
+.hidden{display:none!important}
+.hero{background:linear-gradient(120deg,#102b4c,#075985);color:white;padding:24px;border-radius:14px;margin-bottom:18px}
+.hero h2{color:white}
+.balance{font-size:30px;color:#67e8f9;font-weight:bold;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.package{padding:16px;border:1px solid #dbeafe;border-radius:12px;text-align:center;background:#f8fbff}
+.package h3{color:#0369a1}
+.package button{width:100%}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1}
+.item{border:1px solid #dbeafe;border-radius:9px;padding:13px;margin:10px 0;overflow-wrap:anywhere}
+.small{font-size:13px;color:#64748b;line-height:1.6}
+.green{background:#16a34a}
+.message{padding:10px;border-radius:8px;background:#eff6ff;margin-top:10px;white-space:pre-line}
+footer{text-align:center;padding:25px;color:#64748b}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.container{padding:10px}header h2{font-size:18px}nav{width:100%}nav button{flex:1;font-size:11px;padding:10px 3px}.card{padding:14px}.package{padding:10px}}
 </style>
 </head>
 <body>
+
 <header>
 <h2>💎 FREE FIRE STORE</h2>
 <nav id="nav" class="hidden">
 <button onclick="page('home')">Home</button>
 <button onclick="page('products')">Products</button>
 <button onclick="page('deposit')">Add Balance</button>
-<button onclick="page('history')">My Orders</button>
+<button onclick="page('history')">History</button>
 <button onclick="logout()">Logout</button>
 </nav>
 </header>
+
 <div class="container">
+
 <section id="authPage">
 <div class="card auth">
 <div class="tabs">
@@ -29,53 +59,89 @@
 </div>
 <h2 id="authTitle">Customer Login</h2>
 <div id="registerFields" class="hidden">
-<label>Name</label><input id="name" placeholder="Full name">
-<label>Mobile</label><input id="mobile" placeholder="03XXXXXXXXX">
+<label>Name</label>
+<input id="name" placeholder="Full name">
+<label>Mobile</label>
+<input id="mobile" placeholder="03XXXXXXXXX">
 </div>
-<label>Email</label><input id="email" type="email" placeholder="Email">
-<label>Password</label><input id="password" type="password" placeholder="Password (minimum 6)">
+<label>Email</label>
+<input id="email" type="email" placeholder="Email">
+<label>Password</label>
+<input id="password" type="password" placeholder="Password (minimum 6)">
 <button style="width:100%" onclick="authenticate()" id="authBtn">LOGIN</button>
 <p id="authMsg" class="small"></p>
 </div>
 </section>
 
 <section id="app" class="hidden">
+
 <div class="hero">
 <h2>Welcome, <span id="customer">Customer</span> 👋</h2>
 <p>MY BALANCE</p>
 <div class="balance" id="balance">Rs. 0</div>
 <button class="green" onclick="page('deposit')">+ ADD BALANCE</button>
 </div>
+
 <section id="home">
-<div class="card"><h2>💎 Diamond Packages</h2><div class="grid" id="packages"></div></div>
+<div class="card">
+<h2>💎 Diamond Packages</h2>
+<div class="grid" id="packages">Loading...</div>
+</div>
 </section>
+
 <section id="products" class="hidden">
-<div class="card"><h2>Products</h2><div id="productList" class="grid"></div></div>
+<div class="card">
+<h2>Products</h2>
+<div id="productList" class="grid">Loading...</div>
+</div>
 </section>
+
 <section id="deposit" class="hidden">
 <div class="card">
-<h2>Add Balance</h2><p>Minimum deposit Rs. 2,000</p>
-<label>Amount</label><input id="amount" type="number" min="2000" placeholder="Enter amount">
+<h2>💳 Add Balance</h2>
+<p>Minimum deposit Rs. 2,000</p>
+<label>Amount</label>
+<input id="amount" type="number" min="2000" placeholder="Enter amount">
+
 <label>Payment Method</label>
-<select id="method"><option>Easypaisa</option><option>JazzCash</option><option>Bank Transfer</option></select>
+<select id="method">
+<option>Easypaisa</option>
+<option>JazzCash</option>
+<option>Bank Transfer</option>
+</select>
+
 <div class="item" id="paymentDetails">Payment details loading...</div>
-<label>Transaction ID</label><input id="transaction" placeholder="Transaction ID">
-<label>Payment Screenshot</label><input id="screenshot" type="file" accept="image/*">
-<button style="width:100%" onclick="deposit()">SUBMIT PAYMENT</button>
-<p id="depositMsg" class="small"></p>
+
+<label>Transaction ID</label>
+<input id="transaction" placeholder="Transaction ID">
+
+<label>Payment Screenshot</label>
+<input id="screenshot" type="file" accept="image/*">
+
+<button style="width:100%" id="depositBtn" onclick="deposit()">SUBMIT PAYMENT</button>
+<p id="depositMsg" class="message"></p>
 </div>
 </section>
+
 <section id="history" class="hidden">
-<div class="card"><h2>Deposit History</h2><div id="deposits"></div></div>
-<div class="card"><h2>My Orders</h2><div id="orders"></div></div>
+<div class="card">
+<h2>Deposit History</h2>
+<div id="deposits">Loading...</div>
+</div>
+<div class="card">
+<h2>My Orders</h2>
+<div id="orders">Loading...</div>
+</div>
 </section>
 </section>
 </div>
-<footer>FREE FIRE TOPUP STORE</footer>
+
+<footer>💎 FREE FIRE TOPUP STORE</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
 <script>
 const firebaseConfig={
 apiKey:"AIzaSyBBTVIUS8moOwmIwynnpQ-aNr35NqAr4To",
@@ -85,121 +151,385 @@ storageBucket:"free-fire-topup-store.firebasestorage.app",
 messagingSenderId:"466820025492",
 appId:"1:466820025492:web:106153db429a221a9bf881"
 };
+
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(),db=firebase.firestore();
-const CLOUDINARY="ptzbvkkm",PRESET="freefire_payments";
-let mode="login",user=null,profile={};
-let packages=[[2500,2000],[3500,3000],[5000,4000],[7000,5000],[10000,7500],[12000,9000],[15000,10000]];
-function money(x){return "Rs. "+Number(x||0).toLocaleString("en-PK")}
+const auth=firebase.auth();
+const db=firebase.firestore();
+
+const CLOUDINARY="ptzbvkkm";
+const PRESET="freefire_payments";
+
+let mode="login";
+let user=null;
+let profile={};
+let storePackages=[];
+
+function money(x){
+return "Rs. "+Number(x||0).toLocaleString("en-PK");
+}
+
+function showMessage(id,message){
+document.getElementById(id).textContent=message;
+}
+
 function renderAuth(){
-document.getElementById("authTitle").textContent=mode==="login"?"Customer Login":"Create Account";
-document.getElementById("authBtn").textContent=mode==="login"?"LOGIN":"REGISTER";
-document.getElementById("registerFields").classList.toggle("hidden",mode!=="register");
-document.getElementById("authMsg").textContent="";
+document.getElementById("authTitle").textContent=
+mode==="login"?"Customer Login":"Create Account";
+
+document.getElementById("authBtn").textContent=
+mode==="login"?"LOGIN":"REGISTER";
+
+document.getElementById("registerFields")
+.classList.toggle("hidden",mode!=="register");
+
+showMessage("authMsg","");
 }
+
 async function authenticate(){
-let email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+
 try{
-if(!email||password.length<6)throw Error("Enter valid email and password.");
+if(!email||password.length<6)
+throw Error("Enter valid email and password.");
+
 if(mode==="register"){
-let name=document.getElementById("name").value.trim(),mobile=document.getElementById("mobile").value.trim();
-if(name.length<2||mobile.length<10)throw Error("Enter valid name and mobile number.");
-let result=await auth.createUserWithEmailAndPassword(email,password);
+const name=document.getElementById("name").value.trim();
+const mobile=document.getElementById("mobile").value.trim();
+
+if(name.length<2||mobile.length<10)
+throw Error("Enter valid name and mobile number.");
+
+const result=await auth.createUserWithEmailAndPassword(email,password);
+
 await result.user.updateProfile({displayName:name});
-await db.collection("users").doc(result.user.uid).set({name,mobile,email,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-}else await auth.signInWithEmailAndPassword(email,password);
-}catch(e){document.getElementById("authMsg").textContent=e.message}
+
+await db.collection("users").doc(result.user.uid).set({
+name,
+mobile,
+email,
+createdAt:firebase.firestore.FieldValue.serverTimestamp()
+});
+
+}else{
+await auth.signInWithEmailAndPassword(email,password);
 }
-async function logout(){await auth.signOut()}
+
+}catch(e){
+showMessage("authMsg",e.message);
+}
+}
+
+async function logout(){
+await auth.signOut();
+}
+
 function page(p){
-["home","products","deposit","history"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==p));
+["home","products","deposit","history"].forEach(x=>{
+document.getElementById(x).classList.toggle("hidden",x!==p);
+});
+
 if(p==="history")loadHistory();
-window.scrollTo(0,0)
+if(p==="deposit")loadPayment();
+
+window.scrollTo(0,0);
 }
+
 auth.onAuthStateChanged(async u=>{
 user=u;
+
 document.getElementById("authPage").classList.toggle("hidden",!!u);
 document.getElementById("app").classList.toggle("hidden",!u);
 document.getElementById("nav").classList.toggle("hidden",!u);
+
 if(!u)return;
+
 try{
-let d=await db.collection("users").doc(u.uid).get();
-profile=d.exists?d.data():{name:u.displayName||"Customer"};
-document.getElementById("customer").textContent=profile.name||"Customer";
-await loadBalance();await loadPackages();await loadProducts();await loadPayment();
+const d=await db.collection("users").doc(u.uid).get();
+
+profile=d.exists?d.data():{
+name:u.displayName||"Customer"
+};
+
+document.getElementById("customer").textContent=
+profile.name||"Customer";
+
+await Promise.all([
+loadBalance(),
+loadPackages(),
+loadProducts(),
+loadPayment()
+]);
+
 page("home");
-}catch(e){alert(e.message)}
+
+}catch(e){
+alert("Account loading error: "+e.message);
+}
 });
+
 async function loadBalance(){
-let d=await db.collection("wallets").doc(user.uid).get();
-document.getElementById("balance").textContent=money(d.exists?d.data().balance:0)
+const d=await db.collection("wallets").doc(user.uid).get();
+
+document.getElementById("balance").textContent=
+money(d.exists?d.data().balance:0);
 }
+
 async function loadPackages(){
-try{let d=await db.collection("settings").doc("packages").get();if(d.exists&&Array.isArray(d.data().list))packages=d.data().list}catch(e){}
-let a=document.getElementById("packages");a.innerHTML="";
-packages.forEach(p=>{
-let x=document.createElement("div");x.className="package";
-let h=document.createElement("h3");h.textContent="💎 "+p[0]+" Diamonds";
-let b=document.createElement("p");b.textContent=money(p[1]);
-let btn=document.createElement("button");btn.textContent="BUY NOW";
-btn.onclick=()=>alert("Secure wallet checkout is not configured yet. No balance was deducted.");
-x.append(h,b,btn);a.append(x)
-})
-}
-async function loadProducts(){
-let a=document.getElementById("productList");a.innerHTML="";
+const area=document.getElementById("packages");
+area.textContent="Loading packages...";
+
 try{
-let d=await db.collection("settings").doc("products").get();
-let list=d.exists&&Array.isArray(d.data().list)?d.data().list:[];
-if(!list.length){a.textContent="Products coming soon.";return}
-list.forEach(p=>{
-let x=document.createElement("div");x.className="package";
-let h=document.createElement("h3");h.textContent=p.name||"Product";
-let b=document.createElement("p");b.textContent=money(p.price);
-x.append(h,b);a.append(x)
-})
-}catch(e){a.textContent=e.message}
+const d=await db.collection("settings").doc("packages").get();
+
+if(!d.exists){
+area.textContent="No packages available.";
+return;
 }
+
+const raw=d.data().list||{};
+let list=[];
+
+if(Array.isArray(raw)){
+list=raw.map(p=>({
+diamonds:Number(Array.isArray(p)?p[0]:p.diamonds),
+price:Number(Array.isArray(p)?p[1]:p.price)
+}));
+}else if(raw&&typeof raw==="object"){
+list=Object.values(raw).map(p=>({
+diamonds:Number(p.diamonds),
+price:Number(p.price)
+}));
+}
+
+list=list.filter(p=>
+Number.isSafeInteger(p.diamonds)&&
+Number.isSafeInteger(p.price)&&
+p.diamonds>0&&p.price>0
+);
+
+list.sort((a,b)=>a.diamonds-b.diamonds);
+storePackages=list;
+area.innerHTML="";
+
+if(!list.length){
+area.textContent="No valid packages found.";
+return;
+}
+
+list.forEach(p=>{
+const card=document.createElement("div");
+card.className="package";
+
+const title=document.createElement("h3");
+title.textContent="💎 "+p.diamonds+" Diamonds";
+
+const price=document.createElement("p");
+price.textContent=money(p.price);
+
+const btn=document.createElement("button");
+btn.textContent="BUY NOW";
+
+btn.onclick=()=>{
+alert("Secure wallet checkout is not configured yet. No balance was deducted.");
+};
+
+card.append(title,price,btn);
+area.appendChild(card);
+});
+
+}catch(e){
+area.textContent="Package loading failed: "+e.message;
+}
+}
+
+async function loadProducts(){
+const area=document.getElementById("productList");
+area.textContent="Loading...";
+
+try{
+const d=await db.collection("settings").doc("products").get();
+const list=d.exists&&Array.isArray(d.data().list)?d.data().list:[];
+
+area.innerHTML="";
+
+if(!list.length){
+area.textContent="Products coming soon.";
+return;
+}
+
+list.forEach(p=>{
+const card=document.createElement("div");
+card.className="package";
+
+const title=document.createElement("h3");
+title.textContent=p.name||"Product";
+
+const price=document.createElement("p");
+price.textContent=money(p.price);
+
+card.append(title,price);
+area.appendChild(card);
+});
+
+}catch(e){
+area.textContent=e.message;
+}
+}
+
 async function loadPayment(){
 try{
-let d=await db.collection("settings").doc("payments").get(),p=d.exists?d.data():{};
+const d=await db.collection("settings").doc("payments").get();
+const p=d.exists?d.data():{};
+
 document.getElementById("paymentDetails").textContent=
-"Easypaisa: "+(p.easypaisa||"Contact admin")+"\nJazzCash: "+(p.jazzcash||"Contact admin")+"\nBank: "+(p.bank||"Contact admin")
-}catch(e){document.getElementById("paymentDetails").textContent="Payment details unavailable"}
+"Easypaisa: "+(p.easypaisa||"Not configured")+
+"\nJazzCash: "+(p.jazzcash||"Not configured")+
+"\nBank: "+(p.bank||"Not configured");
+
+}catch(e){
+document.getElementById("paymentDetails").textContent=
+"Payment details unavailable: "+e.message;
 }
+}
+
 document.getElementById("method").addEventListener("change",loadPayment);
+
 async function deposit(){
-let amount=Number(document.getElementById("amount").value);
-let file=document.getElementById("screenshot").files[0];
-let msg=document.getElementById("depositMsg");
-if(!Number.isSafeInteger(amount)||amount<2000){msg.textContent="Minimum deposit Rs. 2,000.";return}
-if(!file||!file.type.startsWith("image/")||file.size>5*1024*1024){msg.textContent="Select an image under 5 MB.";return}
+const amount=Number(document.getElementById("amount").value);
+const transaction=document.getElementById("transaction").value.trim();
+const method=document.getElementById("method").value;
+const file=document.getElementById("screenshot").files[0];
+const msg=document.getElementById("depositMsg");
+const btn=document.getElementById("depositBtn");
+
+if(!user){
+msg.textContent="Please login first.";
+return;
+}
+
+if(!Number.isSafeInteger(amount)||amount<2000){
+msg.textContent="Minimum deposit Rs. 2,000.";
+return;
+}
+
+if(!transaction||transaction.length<4){
+msg.textContent="Enter valid transaction ID.";
+return;
+}
+
+if(!file||!file.type.startsWith("image/")||file.size>5*1024*1024){
+msg.textContent="Select an image under 5 MB.";
+return;
+}
+
+btn.disabled=true;
+btn.textContent="PLEASE WAIT...";
+
 try{
 msg.textContent="Uploading screenshot...";
-let form=new FormData();form.append("file",file);form.append("upload_preset",PRESET);
-let r=await fetch("https://api.cloudinary.com/v1_1/"+CLOUDINARY+"/image/upload",{method:"POST",body:form});
-let result=await r.json();if(!r.ok||!result.secure_url)throw Error("Screenshot upload failed.");
-let ref=db.collection("paymentRequests").doc();
-await ref.set({requestId:ref.id,ownerUid:user.uid,ownerName:profile.name||"",amount,paymentMethod:document.getElementById("method").value,transactionId:document.getElementById("transaction").value.trim(),screenshotUrl:result.secure_url,status:"Pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-msg.textContent="Request submitted. Waiting for admin approval.";
+
+const form=new FormData();
+form.append("file",file);
+form.append("upload_preset",PRESET);
+
+const response=await fetch(
+"https://api.cloudinary.com/v1_1/"+CLOUDINARY+"/image/upload",
+{method:"POST",body:form}
+);
+
+const result=await response.json();
+
+if(!response.ok||!result.secure_url)
+throw Error(result.error?.message||"Screenshot upload failed.");
+
+msg.textContent="Submitting payment request...";
+
+const ref=db.collection("paymentRequests").doc();
+
+await ref.set({
+requestId:ref.id,
+ownerUid:user.uid,
+ownerName:profile.name||"",
+amount:amount,
+paymentMethod:method,
+transactionId:transaction,
+screenshotUrl:result.secure_url,
+status:"Pending",
+createdAt:firebase.firestore.FieldValue.serverTimestamp()
+});
+
+msg.textContent="Payment request submitted successfully. Waiting for admin approval.";
+
 document.getElementById("amount").value="";
 document.getElementById("transaction").value="";
 document.getElementById("screenshot").value="";
-}catch(e){msg.textContent=e.message}
+
+}catch(e){
+msg.textContent="Submission failed: "+e.message;
+}finally{
+btn.disabled=false;
+btn.textContent="SUBMIT PAYMENT";
 }
+}
+
 async function loadHistory(){
-for(let [collection,id] of [["paymentRequests","deposits"],["orders","orders"]]){
-let a=document.getElementById(id);a.textContent="Loading...";
+if(!user)return;
+
+for(const [collection,id] of [
+["paymentRequests","deposits"],
+["orders","orders"]
+]){
+const area=document.getElementById(id);
+area.textContent="Loading...";
+
 try{
-let s=await db.collection(collection).where("ownerUid","==",user.uid).get();
-a.innerHTML="";
-if(s.empty){a.textContent="No records yet.";continue}
-s.forEach(doc=>{
-let d=doc.data(),x=document.createElement("div");x.className="item";
-x.textContent=collection==="orders"?"Order "+d.orderId+" | "+d.diamonds+" Diamonds | "+money(d.price)+" | "+d.status:money(d.amount)+" | "+d.paymentMethod+" | "+d.status;
-a.append(x)
-})
-}catch(e){a.textContent=e.message}
+const snap=await db.collection(collection)
+.where("ownerUid","==",user.uid)
+.get();
+
+area.innerHTML="";
+
+if(snap.empty){
+area.textContent="No records yet.";
+continue;
+}
+
+const docs=[];
+snap.forEach(doc=>docs.push(doc));
+
+docs.sort((a,b)=>{
+const x=a.data().createdAt?.toMillis?.()||0;
+const y=b.data().createdAt?.toMillis?.()||0;
+return y-x;
+});
+
+docs.forEach(doc=>{
+const d=doc.data();
+const item=document.createElement("div");
+item.className="item";
+
+if(collection==="orders"){
+item.textContent=
+"Order: "+doc.id+
+"\nDiamonds: "+d.diamonds+
+"\nPrice: "+money(d.price)+
+"\nStatus: "+d.status;
+}else{
+item.textContent=
+"Request: "+doc.id+
+"\nAmount: "+money(d.amount)+
+"\nMethod: "+d.paymentMethod+
+"\nTransaction: "+(d.transactionId||"")+
+"\nStatus: "+d.status;
+}
+
+area.appendChild(item);
+});
+
+}catch(e){
+area.textContent="History error: "+e.message;
+}
 }
 }
 </script>
